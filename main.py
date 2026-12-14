@@ -20,7 +20,7 @@ SLOTS = [
     ("FRAMING", "centered, filling 70% of square frame"),
     ("BACKGROUND", "seamless white"),
     ("LIGHTING", "softbox 45° left, bounce card right, soft shadow beneath"),
-    ("ANGLE", "eye level, 15° down"),
+    ("ANGLE", "15° downward three-quarter"),
     ("LENS", "100mm macro, f/11, all sharp"),
     ("STYLE", "photorealistic, true color"),
 ]
@@ -32,17 +32,23 @@ EXAMPLE_PRODUCT = "a 30 ml amber glass dropper bottle of rosehip face oil"
 
 
 def slot(name: str, default: str) -> str:
+    """A locked slot: square brackets, already filled with its default."""
     return f"[{name}: {default}]"
+
+
+def fill_in(name: str, hint: str) -> str:
+    """The seller's fill-in: curly braces, so it reads as different from the locked slots."""
+    return f"{{{name}: {hint}}}"
 
 
 def template() -> str:
     body = ", ".join(slot(n, d) for n, d in SLOTS)
-    return f"E-commerce studio photo of {slot(*PRODUCT_SLOT)}, {body}, no props, no text."
+    return f"E-commerce studio photo of {fill_in(*PRODUCT_SLOT)}, {body}, no props, no text."
 
 
 def fill(tpl: str, product: str) -> str:
-    """Resolve the template: the product slot takes the product, every other slot its default."""
-    out = tpl.replace(slot(*PRODUCT_SLOT), product)
+    """Resolve the template: the fill-in takes the product, every locked slot its default."""
+    out = tpl.replace(fill_in(*PRODUCT_SLOT), product)
     return re.sub(r"\[[A-Z]+: ([^\]]+)\]", r"\1", out)
 
 
@@ -50,7 +56,7 @@ def entry() -> str:
     tpl = template()
     return (
         f"TEMPLATE: {tpl}\n"
-        f"Swap only [{PRODUCT_SLOT[0]}] ({WHITE_PRODUCT_RULE}); keep every other slot.\n\n"
+        f"Swap only {{{PRODUCT_SLOT[0]}}} ({WHITE_PRODUCT_RULE}); keep every other slot.\n\n"
         f"EXAMPLE: {fill(tpl, EXAMPLE_PRODUCT)}\n"
     )
 
@@ -60,7 +66,7 @@ def check(text: str) -> None:
     assert 0 < len(text) <= CHAR_CAP, f"{len(text)} chars over the {CHAR_CAP} cap"
     assert words < WORD_CAP, f"{words} words, must be under {WORD_CAP}"
     example = text.split("EXAMPLE:", 1)[1]
-    assert "[" not in example, "example left a slot unfilled"
+    assert "[" not in example and "{" not in example, "example left a slot unfilled"
 
 
 def main() -> None:
