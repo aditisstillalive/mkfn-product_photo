@@ -10,32 +10,49 @@ OUT_DIR = "/output"
 CHAR_CAP = 780      # the gate: 1..780 characters
 WORD_CAP = 120      # the brief: under 120 words in all
 
-# Every photographic decision is a named slot with its locked default.
+# The one slot a seller rewrites, with a hint for how to fill it.
+PRODUCT_SLOT = ("PRODUCT", "size, color, material, item")
+
+# Every photographic decision is a named slot with its locked default, so a new
+# product needs no other change. Order is the order an image model reads best:
+# framing, then set, light, camera, look.
 SLOTS = [
-    ("BACKGROUND", "seamless white sweep"),
-    ("LIGHTING", "large softbox key 45° left, white bounce card right, soft contact shadow"),
-    ("ANGLE", "eye level, tilted 15° down"),
-    ("LENS", "100mm macro, f/11, fully sharp"),
-    ("STYLE", "clean catalog look, true color"),
+    ("FRAMING", "centered, filling 70% of square frame"),
+    ("BACKGROUND", "seamless white"),
+    ("LIGHTING", "softbox 45° left, bounce card right, soft shadow beneath"),
+    ("ANGLE", "eye level, 15° down"),
+    ("LENS", "100mm macro, f/11, all sharp"),
+    ("STYLE", "photorealistic, true color"),
 ]
 
-PRODUCT_SLOT = "PRODUCT"
-EXAMPLE_PRODUCT = "30 ml amber glass dropper bottle of rosehip face oil"
+# The second permitted swap: a white product vanishes on white.
+WHITE_PRODUCT_RULE = "white product: background light grey"
+
+EXAMPLE_PRODUCT = "a 30 ml amber glass dropper bottle of rosehip face oil"
+
+
+def slot(name: str, default: str) -> str:
+    return f"[{name}: {default}]"
 
 
 def template() -> str:
-    body = ", ".join(f"[{name}: {default}]" for name, default in SLOTS)
-    return f"Studio e-commerce photo of [{PRODUCT_SLOT}], centered, {body}, square 1:1, no props, no text."
+    body = ", ".join(slot(n, d) for n, d in SLOTS)
+    return f"E-commerce studio photo of {slot(*PRODUCT_SLOT)}, {body}, no props, no text."
 
 
 def fill(tpl: str, product: str) -> str:
-    out = tpl.replace(f"[{PRODUCT_SLOT}]", product)
+    """Resolve the template: the product slot takes the product, every other slot its default."""
+    out = tpl.replace(slot(*PRODUCT_SLOT), product)
     return re.sub(r"\[[A-Z]+: ([^\]]+)\]", r"\1", out)
 
 
 def entry() -> str:
     tpl = template()
-    return f"TEMPLATE: {tpl}\n\nEXAMPLE: {fill(tpl, EXAMPLE_PRODUCT)}\n"
+    return (
+        f"TEMPLATE: {tpl}\n"
+        f"Swap only [{PRODUCT_SLOT[0]}] ({WHITE_PRODUCT_RULE}); keep every other slot.\n\n"
+        f"EXAMPLE: {fill(tpl, EXAMPLE_PRODUCT)}\n"
+    )
 
 
 def check(text: str) -> None:
